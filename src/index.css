@@ -1,0 +1,150 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Playfair Display", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    overflow-x: clip;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    background-color: #070a1a;
+    color: #f4f1ea;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* html5-qrcode container cleanup */
+#qr-reader-region video {
+  border-radius: 8px;
+  object-fit: cover !important;
+  width: 100% !important;
+}
+
+/* Grand New Year 2027 metallic champagne-gold shimmer */
+@keyframes goldShimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.text-gold-shimmer {
+  background: linear-gradient(
+    110deg,
+    #d4af37 0%,
+    #fff1b8 32%,
+    #f2cb57 52%,
+    #fff9e0 72%,
+    #d4af37 100%
+  );
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 14px rgba(3, 6, 18, 0.95));
+  animation: goldShimmer 6s ease-in-out infinite;
+}
+
+.text-video-crisp {
+  text-shadow: 0 2px 14px rgba(3, 6, 18, 0.95), 0 1px 3px rgba(0, 0, 0, 0.95);
+}
+
+/* JK Cement logo crest light sweep */
+@keyframes crestSheen {
+  0% {
+    transform: translateX(-140%) skewX(-20deg);
+  }
+  45%,
+  100% {
+    transform: translateX(240%) skewX(-20deg);
+  }
+}
+
+.jk-crest-sheen {
+  animation: crestSheen 4.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+/* Subtle upward champagne-gold embers in hero */
+@keyframes emberRise {
+  0% {
+    transform: translateY(20px) scale(0.8);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.7;
+  }
+  80% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translateY(-130px) scale(1.1);
+    opacity: 0;
+  }
+}
+
+.ember-particle {
+  animation: emberRise var(--ember-duration, 7s) ease-in-out var(--ember-delay, 0s) infinite;
+}
+
+/* New Year Live Wallpaper ambient aurora drift */
+@keyframes auroraDriftA {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translate3d(40px, 28px, 0) scale(1.08);
+    opacity: 1;
+  }
+}
+
+@keyframes auroraDriftB {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.8;
+  }
+  50% {
+    transform: translate3d(-36px, -24px, 0) scale(1.1);
+    opacity: 1;
+  }
+}
+
+.newyear-aurora-gold {
+  animation: auroraDriftA 16s ease-in-out infinite;
+}
+
+.newyear-aurora-indigo {
+  animation: auroraDriftB 20s ease-in-out infinite;
+}
+
+.newyear-aurora-rose {
+  animation: auroraDriftA 24s ease-in-out reverse infinite;
+}
+

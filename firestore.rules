@@ -1,0 +1,235 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Deny all access by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidPassId(id) {
+      return id is string && id.size() >= 6 && id.size() <= 32 && id.matches('^[A-Z0-9\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Bootstrapped Host Admin check with verified email enforcement
+    function isHostAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() == 'ashishpradhan0311@gmail.com';
+    }
+
+    // --- Validation Blueprints ---
+    function isValidPartyConfig(data) {
+      return data.keys().hasAll([
+          'eventTitle',
+          'hostName',
+          'eventDate',
+          'eventTime',
+          'venueName',
+          'venueAddress',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'eventTitle',
+          'hostName',
+          'eventDate',
+          'eventTime',
+          'venueName',
+          'venueAddress',
+          'dressCode',
+          'welcomeNote',
+          'googleFormUrl',
+          'updatedAt'
+        ])
+        && data.eventTitle is string && data.eventTitle.size() >= 2 && data.eventTitle.size() <= 100
+        && data.hostName is string && data.hostName.size() >= 2 && data.hostName.size() <= 80
+        && data.eventDate is string && data.eventDate.size() >= 2 && data.eventDate.size() <= 60
+        && data.eventTime is string && data.eventTime.size() >= 2 && data.eventTime.size() <= 60
+        && data.venueName is string && data.venueName.size() >= 2 && data.venueName.size() <= 100
+        && data.venueAddress is string && data.venueAddress.size() >= 2 && data.venueAddress.size() <= 200
+        && (!('dressCode' in data) || (data.dressCode is string && data.dressCode.size() <= 80))
+        && (!('welcomeNote' in data) || (data.welcomeNote is string && data.welcomeNote.size() <= 300))
+        && (!('googleFormUrl' in data) || (data.googleFormUrl is string && data.googleFormUrl.size() <= 300))
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidHostSettings(data) {
+      return data.keys().hasAll(['updatedAt'])
+        && data.keys().hasOnly([
+          'hostEmail',
+          'googleFormId',
+          'googleFormUrl',
+          'googleFormEditUrl',
+          'googleSheetId',
+          'googleSheetUrl',
+          'googleSheetTabName',
+          'updatedAt'
+        ])
+        && (!('hostEmail' in data) || (data.hostEmail is string && data.hostEmail.size() <= 120))
+        && (!('googleFormId' in data) || (data.googleFormId is string && data.googleFormId.size() <= 128))
+        && (!('googleFormUrl' in data) || (data.googleFormUrl is string && data.googleFormUrl.size() <= 300))
+        && (!('googleFormEditUrl' in data) || (data.googleFormEditUrl is string && data.googleFormEditUrl.size() <= 300))
+        && (!('googleSheetId' in data) || (data.googleSheetId is string && data.googleSheetId.size() <= 128))
+        && (!('googleSheetUrl' in data) || (data.googleSheetUrl is string && data.googleSheetUrl.size() <= 300))
+        && (!('googleSheetTabName' in data) || (data.googleSheetTabName is string && data.googleSheetTabName.size() <= 100))
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidGuestPass(data, passId) {
+      return data.keys().hasAll([
+          'passId',
+          'guestName',
+          'familyName',
+          'memberCount',
+          'foodPreference',
+          'checkedIn',
+          'syncedToGoogle',
+          'source',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'passId',
+          'guestName',
+          'familyName',
+          'memberCount',
+          'kidsCount',
+          'empCode',
+          'department',
+          'memberNames',
+          'kidNames',
+          'foodPreference',
+          'checkedIn',
+          'checkedInAt',
+          'syncedToGoogle',
+          'source',
+          'createdAt'
+        ])
+        && data.passId is string && data.passId == passId && isValidPassId(data.passId)
+        && data.guestName is string && data.guestName.size() >= 1 && data.guestName.size() <= 80
+        && data.familyName is string && data.familyName.size() >= 1 && data.familyName.size() <= 80
+        && data.memberCount is int && data.memberCount >= 1 && data.memberCount <= 20
+        && (!('kidsCount' in data) || (data.kidsCount is int && data.kidsCount >= 0 && data.kidsCount <= 15))
+        && (!('empCode' in data) || (data.empCode is string && data.empCode.size() <= 40))
+        && (!('department' in data) || (data.department is string && data.department.size() <= 80))
+        && (!('memberNames' in data) || (data.memberNames is list && data.memberNames.size() <= 20 && (data.memberNames.size() == 0 || (data.memberNames[0] is string && data.memberNames[0].size() <= 80))))
+        && (!('kidNames' in data) || (data.kidNames is list && data.kidNames.size() <= 15 && (data.kidNames.size() == 0 || (data.kidNames[0] is string && data.kidNames[0].size() <= 80))))
+        && data.foodPreference is string && data.foodPreference in ['Veg', 'Non-Veg', 'Both', 'Jain']
+        && data.checkedIn is bool
+        && (!('checkedInAt' in data) || data.checkedInAt == null || data.checkedInAt is timestamp)
+        && data.syncedToGoogle is bool
+        && data.source is string && data.source in ['web_form', 'google_form', 'host_manual']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPassContact(data, passId) {
+      return data.keys().hasAll(['passId', 'phone', 'note', 'createdAt'])
+        && data.keys().hasOnly(['passId', 'phone', 'note', 'createdAt'])
+        && data.passId is string && data.passId == passId && isValidPassId(data.passId)
+        && data.phone is string && data.phone.size() <= 25
+        && data.note is string && data.note.size() <= 200
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Public Party Invitation Configuration (Zero PII)
+    match /party_config/{configId} {
+      allow get: if isValidId(configId) && configId == 'main';
+      allow list: if false;
+      allow create, update: if isHostAdmin()
+        && isValidId(configId)
+        && configId == 'main'
+        && isValidPartyConfig(incoming());
+      allow delete: if false;
+    }
+
+    // 2. Private Host Workspace Sync Configuration (Google Forms & Sheets IDs)
+    match /host_settings/{settingId} {
+      allow get: if isHostAdmin() && isValidId(settingId) && settingId == 'google_sync';
+      allow list: if false;
+      allow create, update: if isHostAdmin()
+        && isValidId(settingId)
+        && settingId == 'google_sync'
+        && isValidHostSettings(incoming());
+      allow delete: if false;
+    }
+
+    // 3. Non-PII Guest Family QR Passes
+    match /passes/{passId} {
+      // Exact pass lookup for QR pass display and gate verification (contains no phone/email PII)
+      allow get: if isValidPassId(passId);
+      // Full roster listing restricted strictly to verified Host Admin
+      allow list: if isHostAdmin();
+      // Guests can create their own unverified pass; Host Admin can also create imported/manual passes
+      allow create: if isValidPassId(passId)
+        && isValidGuestPass(incoming(), passId)
+        && incoming().createdAt == request.time
+        && (!('checkedInAt' in incoming()) || incoming().checkedInAt == null)
+        && (
+          isHostAdmin()
+          || (
+            incoming().checkedIn == false
+            && incoming().syncedToGoogle == false
+            && incoming().source == 'web_form'
+          )
+        );
+      // Action-based updates restricted strictly to Host Admin
+      allow update: if isHostAdmin()
+        && isValidPassId(passId)
+        && isValidGuestPass(incoming(), passId)
+        && incoming().passId == existing().passId
+        && incoming().createdAt == existing().createdAt
+        && incoming().source == existing().source
+        && (
+          // Action: Gate Check-In / Undo Check-In
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['checkedIn', 'checkedInAt'])
+            && (
+              (incoming().checkedIn == true && incoming().checkedInAt == request.time)
+              || (incoming().checkedIn == false && (!('checkedInAt' in incoming()) || incoming().checkedInAt == null))
+            )
+          )
+          // Action: Mark Synced to Google Sheets
+          || incoming().diff(existing()).affectedKeys().hasOnly(['syncedToGoogle'])
+          // Action: Host edits guest display details
+          || incoming().diff(existing()).affectedKeys().hasOnly(['guestName', 'familyName', 'memberCount', 'kidsCount', 'empCode', 'department', 'memberNames', 'kidNames', 'foodPreference'])
+        );
+      allow delete: if isHostAdmin() && isValidPassId(passId);
+    }
+
+    // 4. PII-Isolated Guest Contact Info (Phone & Private Notes)
+    match /pass_contacts/{passId} {
+      allow get: if isHostAdmin() && isValidPassId(passId);
+      allow list: if isHostAdmin();
+      // Atomic creation bound to /passes/{passId} in the same Firestore batch
+      allow create: if isValidPassId(passId)
+        && isValidPassContact(incoming(), passId)
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/passes/$(passId));
+      allow update: if isHostAdmin()
+        && isValidPassId(passId)
+        && isValidPassContact(incoming(), passId)
+        && incoming().passId == existing().passId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['phone', 'note']);
+      allow delete: if isHostAdmin() && isValidPassId(passId);
+    }
+  }
+}

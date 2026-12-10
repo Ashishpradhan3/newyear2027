@@ -1,0 +1,6 @@
+{
+  "name": "New Year 2027 Gala — Invitation & QR Gate Pass",
+  "description": "Digital New Year 2027 party invitation with guest RSVP registration, instant QR code family passes, live gate confirmation scanner, and Google Forms & Sheets sync.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

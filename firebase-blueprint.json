@@ -1,0 +1,228 @@
+{
+  "entities": {
+    "PartyConfig": {
+      "title": "PartyConfig",
+      "description": "Publicly readable New Year party invitation details customized by the host.",
+      "type": "object",
+      "properties": {
+        "eventTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "hostName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "eventDate": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "eventTime": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "venueName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "venueAddress": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "dressCode": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "welcomeNote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "googleFormUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "eventTitle",
+        "hostName",
+        "eventDate",
+        "eventTime",
+        "venueName",
+        "venueAddress",
+        "updatedAt"
+      ]
+    },
+    "HostSettings": {
+      "title": "HostSettings",
+      "description": "Private Google Forms and Google Sheets integration metadata accessible only to the host admin.",
+      "type": "object",
+      "properties": {
+        "hostEmail": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "googleFormId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "googleFormUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "googleFormEditUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "googleSheetId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "googleSheetUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "googleSheetTabName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["updatedAt"]
+    },
+    "GuestPass": {
+      "title": "GuestPass",
+      "description": "Non-PII guest family pass used for QR code generation and gate entry confirmation.",
+      "type": "object",
+      "properties": {
+        "passId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "guestName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "familyName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "memberCount": {
+          "type": "integer"
+        },
+        "kidsCount": {
+          "type": "integer"
+        },
+        "empCode": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "memberNames": {
+          "type": "array",
+          "description": "Names of attending adult family members (max 20)."
+        },
+        "kidNames": {
+          "type": "array",
+          "description": "Names of attending kids (max 15)."
+        },
+        "foodPreference": {
+          "type": "string",
+          "enum": ["Veg", "Non-Veg", "Both", "Jain"]
+        },
+        "checkedIn": {
+          "type": "boolean"
+        },
+        "checkedInAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "syncedToGoogle": {
+          "type": "boolean"
+        },
+        "source": {
+          "type": "string",
+          "enum": ["web_form", "google_form", "host_manual"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "passId",
+        "guestName",
+        "familyName",
+        "memberCount",
+        "foodPreference",
+        "checkedIn",
+        "syncedToGoogle",
+        "source",
+        "createdAt"
+      ]
+    },
+    "PassContact": {
+      "title": "PassContact",
+      "description": "PII-isolated contact record storing phone number and optional guest note, readable strictly by host admin.",
+      "type": "object",
+      "properties": {
+        "passId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 25
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["passId", "phone", "note", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/party_config/{configId}": {
+      "schema": { "$ref": "#/entities/PartyConfig" },
+      "description": "Publicly readable New Year party details (singleton doc 'main')."
+    },
+    "/host_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/HostSettings" },
+      "description": "Private Google Forms and Sheets sync IDs readable/writable only by host admin."
+    },
+    "/passes/{passId}": {
+      "schema": { "$ref": "#/entities/GuestPass" },
+      "description": "Non-PII guest family QR pass records. Individually verifiable by passId; listing and check-in updates restricted to host admin."
+    },
+    "/pass_contacts/{passId}": {
+      "schema": { "$ref": "#/entities/PassContact" },
+      "description": "PII-isolated guest phone and notes linked atomically to /passes/{passId}, readable only by host admin."
+    }
+  }
+}
